@@ -1,8 +1,10 @@
 /**
  * Manager authentication is delegated exclusively to Supabase Auth.
- * No local/demo credential path is permitted for the manager portal.
+ * Manager access additionally requires a trusted app_metadata.role claim.
  */
 import { supabase } from '../lib/supabase';
+
+const isManager = (user) => user?.app_metadata?.role === 'manager';
 
 export const loginAdmin = async (emailOrId, password) => {
   const identifier = typeof emailOrId === 'string' ? emailOrId.trim() : '';
@@ -22,10 +24,11 @@ export const loginAdmin = async (emailOrId, password) => {
   try {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error || !data?.session || !data?.user) {
-      return {
-        success: false,
-        message: 'Invalid Manager credentials. Please check your Email/ID and Password.'
-      };
+      return { success: false, message: 'Invalid Manager credentials. Please check your Email/ID and Password.' };
+    }
+    if (!isManager(data.user)) {
+      await supabase.auth.signOut();
+      return { success: false, message: 'This account is not authorized for the Manager Portal.' };
     }
     return { success: true, user: data.user, session: data.session };
   } catch {
@@ -40,7 +43,7 @@ export const isAuthenticatedAdmin = async () => {
   if (!supabase) return false;
   try {
     const { data, error } = await supabase.auth.getSession();
-    return !error && Boolean(data?.session?.user);
+    return !error && isManager(data?.session?.user);
   } catch {
     return false;
   }
@@ -51,7 +54,7 @@ export const logoutAdmin = async () => {
     try {
       await supabase.auth.signOut();
     } catch {
-      // The local Supabase session is cleared by signOut when available.
+      // Do not keep a client-side manager flag after a failed sign-out attempt.
     }
   }
 };
