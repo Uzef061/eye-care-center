@@ -84,7 +84,7 @@ export const getAppointments = async () => {
 export const saveAppointment = async (appointmentData) => {
   const row = toRow(appointmentData);
   if (supabase) {
-    const { data, error } = await supabase.from(TABLE).upsert(row).select();
+    const { data, error } = await supabase.from(TABLE).insert(row).select();
     if (!error && data && data.length > 0) {
       const savedAppt = toApp(data[0]);
       const current = lsGet();
