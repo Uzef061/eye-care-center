@@ -58,7 +58,12 @@ export default function App() {
   };
 
   useEffect(() => {
-    setIsAuthenticated(isAuthenticatedAdmin());
+    let active = true;
+    const restoreManagerSession = async () => {
+      const authenticated = await isAuthenticatedAdmin();
+      if (active) setIsAuthenticated(authenticated);
+    };
+    restoreManagerSession();
     getCustomersDB();
     getStocksDB();
     loadProducts();
@@ -69,7 +74,10 @@ export default function App() {
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    return () => {
+      active = false;
+      window.removeEventListener('popstate', handlePopState);
+    };
   }, []);
 
   // Refresh products when switching views
